@@ -59,7 +59,7 @@ async function main() {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width, height } });
 
-  const url = `http://127.0.0.1:${port}/index.html`;
+  const url = `http://127.0.0.1:${port}/index.html?render=1`;
   await page.goto(url, { waitUntil: "networkidle" });
 
   const totalFrames = Math.max(1, Math.round(durationSec * fps));
