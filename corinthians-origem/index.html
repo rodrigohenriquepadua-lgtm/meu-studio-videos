@@ -1,140 +1,331 @@
+
 <!DOCTYPE html>
-<html lang="pt-br" style="margin:0;overflow:hidden;">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=1080,user-scalable=no">
-  <title>Corinthians: Do Bom Retiro ao Hepta</title>
-  <style>
-    html,body {width:1080px;height:1920px;margin:0;background:#0a0a0a;color:#eee;font-family:'Segoe UI',Tahoma,Arial,sans-serif;}
-    #progress {position:fixed;bottom:40px;left:50%;transform:translateX(-50%);font-size:24px;background:rgba(0,0,0,0.6);padding:8px 16px;border-radius:4px;opacity:0.9;transition:opacity 0.3s;}
-    #progress.hidden {opacity:0;}
-    #viewport {position:relative;width:1080px;height:1920px;}
-    .scene {position:absolute;width:100%;height:100%;}
-    .scene text {fill:#fff;pointer-events:none; dominant-baseline:middle; text-anchor:middle; font-size:48px;}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>Corinthians — Do Bom Retiro ao Hepta</title>
+
+<style>
+* { box-sizing:border-box; }
+html,body {
+  margin:0;
+  width:1080px;
+  height:1920px;
+  overflow:hidden;
+  background:#08090d;
+  font-family:Arial,Helvetica,sans-serif;
+}
+#viewport {width:1080px;height:1920px;overflow:hidden}
+svg {display:block;width:1080px;height:1920px}
+#progress {
+ position:fixed;z-index:10;bottom:35px;left:50%;
+ transform:translateX(-50%);
+ color:white;background:#111;padding:12px 20px;
+ border-radius:20px;font-size:22px;
+}
+.hidden {display:none}
+</style>
 </head>
+
 <body>
-  <!-- Indicador de progresso — escondido em modo de captura -->
-  <div id="progress" class="%complete">[Animation: 1/7 scenes — 14% complete]</div>
+<div id="progress">Cena 1/7</div>
+<div id="viewport"></div>
 
-  <div id="viewport"></div>
+<script>
+const W=1080,H=1920;
+const TOTAL=60;
+const SCENE_TIME=TOTAL/7;
 
-  <script>
-    // ---------- Configuração ----------
-    const TOTAL_SCENES = 7;
-    const TOTAL_DURATION = 60; // segundos
-    const DURATION_PER_SCENE = TOTAL_DURATION / TOTAL_SCENES; // ~8.571s
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+const n=(v)=>Number(v.toFixed(2));
 
-    // ---------- Dados das cenas (texto e cores) ----------
-    const scenes = [
-      {
-        title: "1º de Setembro de 1910 – Bom Retiro",
-        // poderíamos colocar mais detalhes visuais aqui
-      },
-      {
-        title: "Ideologia “Clube do Povo”",
-      },
-      {
-        title: "1914 – Campeonato Paulista (invicto)",
-      },
-      {
-        title: "Anos de Ouro (1920‑1930)",
-      },
-      {
-        title: "7 títulos Brasileiros",
-        // Nota: o Corinthians soma 7 títulos Brasileiros no total (1990, 1991, 1992, 1995, 2005, 2011, 2015).
-        // Não foram todos seguidos, mas o total chega a 7.
-      },
-      {
-        title: "Momentos contemporâneos – Base, feminino, sociais",
-      },
-      {
-        title: "Futuro: identidade e continuidade",
-      }
-    ];
+function rect(x,y,w,h,fill,rx=0,extra=""){
+ return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" ${extra}/>`;
+}
+function circle(x,y,r,fill,extra=""){
+ return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
+}
+function text(x,y,value,size=48,fill="#fff",extra=""){
+ return `<text x="${x}" y="${y}" text-anchor="middle"
+ font-family="Arial,sans-serif" font-size="${size}"
+ font-weight="bold" fill="${fill}" ${extra}>${value}</text>`;
+}
+function path(d,fill,extra=""){
+ return `<path d="${d}" fill="${fill}" ${extra}/>`;
+}
+function line(x1,y1,x2,y2,color="#fff",width=4){
+ return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+ stroke="${color}" stroke-width="${width}"/>`;
+}
+function group(content,extra=""){
+ return `<g ${extra}>${content}</g>`;
+}
 
-    const sceneColors = [
-      "#1a1a1a", "#2a2a2a", "#3a3a3a", "#4a4a4a",
-      "#5a5a5a", "#6a6a6a", "#7a7a7a"
-    ];
+function background(top="#08090d",bottom="#25252b"){
+ return `<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0%" stop-color="${top}"/>
+ <stop offset="100%" stop-color="${bottom}"/>
+ </linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+ <stop stop-color="#fff"/><stop offset=".5" stop-color="#aeb4bd"/>
+ <stop offset="1" stop-color="#555d68"/>
+ </linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+ <stop stop-color="#fff0a1"/><stop offset=".5" stop-color="#d6a52b"/>
+ <stop offset="1" stop-color="#80520a"/>
+ </linearGradient>
+ <radialGradient id="light">
+ <stop stop-color="#fff" stop-opacity=".32"/>
+ <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+ </radialGradient>
+ </defs>${rect(0,0,W,H,"url(#bg)")}`;
+}
 
-    // ---------- API pública ----------
-    window.__seek = function(timeSec){
-      timeSec = Math.max(0, Math.min(TOTAL_DURATION, parseFloat(timeSec)));
-      const progressSec = timeSec % DURATION_PER_SCENE;
-      const idx = Math.min(Math.floor(timeSec / DURATION_PER_SCENE), TOTAL_SCENES - 1);
-      const pct = Math.round((progressSec / DURATION_PER_SCENE) * 100);
+function lights(){
+ let s="";
+ for(let i=0;i<9;i++){
+  const x=90+i*112;
+  s+=line(x,150,x,470,"#9ca3af",5);
+  s+=circle(x,470,22,"#fff");
+  s+=circle(x,470,85,"url(#light)");
+ }
+ return s;
+}
 
-      // Atualiza o indicador visual (escondido em modo render)
-      const prog = document.getElementById('progress');
-      prog.textContent = `[Animation: ${idx + 1}/${TOTAL_SCENES} scenes — ${pct}% complete]`;
-      prog.classList.toggle('hidden', window.__renderMode === true || new URLSearchParams(location.search).get('render') === '1');
+function stadium(){
+ let s=rect(0,1030,1080,890,"#111923");
+ s+=path("M0 1080 Q540 700 1080 1080 L1080 1370 Q540 1080 0 1370Z","#303944");
+ s+=path("M0 1320 Q540 1070 1080 1320 L1080 1920 L0 1920Z","#174c32");
+ s+=path("M0 1430 Q540 1190 1080 1430","none",'stroke="#dce9dd" stroke-width="5"');
+ s+=line(540,1300,540,1920,"#dce9dd",5);
+ s+=circle(540,1590,130,"none",'stroke="#dce9dd" stroke-width="5"');
+ for(let i=0;i<65;i++){
+  const x=(i*137)%1080;
+  const y=900+(i*71)%360;
+  s+=circle(x,y,5+i%5,"#e6e8eb",`opacity="${.25+(i%5)*.1}"`);
+ }
+ return s;
+}
 
-      // Renderiza a cena correspondente
-      renderScene(idx);
-    };
+function person(x,y,scale=1,shirt="#eee",arms=true){
+ return group(
+  circle(0,-105,30,"#b77d55")+
+  rect(-30,-72,60,105,shirt,12)+
+  rect(-28,28,22,105,"#15171c",7)+
+  rect(7,28,22,105,"#15171c",7)+
+  (arms?line(-25,-50,-70,10,shirt,18)+line(25,-50,70,10,shirt,18):""),
+  `transform="translate(${x} ${y}) scale(${scale})"`
+ );
+}
 
-    // ---------- Renderiza a cena pelo índice (0‑based) ----------
-    function renderScene(idx){
-      const vp = document.getElementById('viewport');
-      // Limpa anteriormente
-      vp.innerHTML = '';
+function ball(x,y,r=32){
+ return group(
+  circle(0,0,r,"#f4f4f4",'stroke="#151515" stroke-width="5"')+
+  path(`M-10 -${r*.6} L10 -${r*.6} L${r*.7} 0 L0 ${r*.6} L-${r*.7} 0Z`,"#17191e"),
+  `transform="translate(${x} ${y})"`
+ );
+}
 
-      // Cria elemento SVG que ocupa todo o viewport
-      const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-      svg.setAttribute('viewBox','0 0 1080 1920');
-      svg.setAttribute('width','1080');
-      svg.setAttribute('height','1920');
-      svg.style.display = 'block';
+function badge(x,y,scale=1){
+ return group(
+  `<path d="M-85 -100 L85 -100 L78 50 Q0 150 -78 50Z"
+  fill="#fff" stroke="#17191e" stroke-width="9"/>
+  <circle cx="0" cy="-30" r="42" fill="#fff" stroke="#17191e" stroke-width="7"/>
+  <path d="M-48 25 L48 25 M-48 45 L48 45" stroke="#17191e" stroke-width="9"/>
+  <text x="0" y="-18" font-size="34" text-anchor="middle" fill="#111" font-weight="bold">C</text>
+  <text x="0" y="105" text-anchor="middle" font-size="23" fill="#111" font-weight="bold">S C C P</text>`,
+  `transform="translate(${x} ${y}) scale(${scale})"`
+ );
+}
 
-      // Fundo de cena (um retângulo simples com cor)
-      const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
-      rect.setAttribute('width','1080');
-      rect.setAttribute('height','1920');
-      rect.setAttribute('fill', sceneColors[idx]);
-      svg.appendChild(rect);
+function trophy(x,y,scale=1){
+ return group(
+  path("M-42 -100 L42 -100 L35 -20 Q30 20 0 25 Q-30 20 -35 -20Z",
+  "url(#gold)",'stroke="#fff0a1" stroke-width="5"')+
+  path("M-42 -85 Q-105 -100 -85 -20 Q-70 20 -35 5",
+  "none",'stroke="#d6a52b" stroke-width="16"')+
+  path("M42 -85 Q105 -100 85 -20 Q70 20 35 5",
+  "none",'stroke="#d6a52b" stroke-width="16"')+
+  rect(-15,22,30,75,"#b77d22")+
+  rect(-55,95,110,22,"url(#gold)",5),
+  `transform="translate(${x} ${y}) scale(${scale})"`
+ );
+}
 
-      // Título da cena
-      const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
-      txt.setAttribute('x','540');
-      txt.setAttribute('y','960');
-      txt.setAttribute('font-family', "Segoe UI, Tahoma, Arial, sans-serif");
-      txt.setAttribute('font-size','48');
-      txt.setAttribute('fill','#fff');
-      txt.textContent = scenes[idx].title;
-      svg.appendChild(txt);
+function titleBlock(kicker,headline,sub){
+ return `
+ ${text(540,230,kicker,28,"#d4ad54",'letter-spacing="8"')}
+ ${text(540,330,headline,65,"#fff")}
+ ${text(540,405,sub,29,"#c8cbd1")}
+ `;
+}
 
-      vp.appendChild(svg);
-    }
+/* CENA 1 — FUNDAÇÃO */
+function scene1(p){
+ let s=background("#080d16","#252d39");
+ s+=lights();
+ s+=rect(0,700,1080,450,"#24272d");
+ // casas antigas do Bom Retiro
+ for(let i=0;i<5;i++){
+  let x=30+i*215;
+  s+=rect(x,620,190,430,"#775d4b");
+  s+=path(`M${x-20} 620 L${x+95} 500 L${x+210} 620Z`,"#382d2b");
+  for(let j=0;j<3;j++) s+=rect(x+25+j*55,680,30,65,"#d5b58c",3);
+  s+=rect(x+65,850,65,200,"#392c28");
+ }
+ s+=rect(0,1080,1080,840,"#17191d");
+ // grupo fundador
+ for(let i=0;i<5;i++) s+=person(170+i*180,1460,1.15,"#eee");
+ s+=badge(540,950,1.15);
+ s+=group(circle(540,950,250,"none",'stroke="#fff" stroke-opacity=".25" stroke-width="5"'),
+ `opacity="${.4+p*.6}"`);
+ s+=titleBlock("1º DE SETEMBRO DE 1910","NASCE O CORINTHIANS","Bom Retiro • São Paulo");
+ s+=text(540,1770,"UM CLUBE FEITO PELO POVO",36,"#fff");
+ return s;
+}
 
-    // ---------- Inicialização ----------
-    // Verifica se estamos em modo de captura (via query ?render=1 ou flag global)
-    window.__renderMode = (new URLSearchParams(location.search).get('render') === '1');
+/* CENA 2 — TORCIDA */
+function scene2(p){
+ let s=background("#080b13","#30313a");
+ s+=lights();
+ s+=stadium();
+ for(let i=0;i<16;i++){
+  const x=35+i*68;
+  const y=1120+(i%3)*55;
+  s+=person(x,y,0.65,i%3===0?"#111":"#eee");
+ }
+ // bandeiras
+ for(let i=0;i<5;i++){
+  const x=100+i*220;
+  s+=line(x,730,x,1070,"#bfc5ce",7);
+  s+=path(`M${x} 740 L${x+150} 780 L${x} 850Z`,i%2?"#eee":"#151515");
+ }
+ s+=titleBlock("UMA PAIXÃO QUE ATRAVESSA GERAÇÕES","CLUBE DO POVO","A Fiel nunca abandona");
+ s+=text(540,1740,"A HISTÓRIA É FEITA POR MILHÕES",32);
+ return s;
+}
 
-    // Esconde a barra de progresso se estiver em modo de captura
-    const progEl = document.getElementById('progress');
-    if (window.__renderMode) {
-      progEl.classList.add('hidden');
-    }
+/* CENA 3 — PRIMEIRAS CONQUISTAS */
+function scene3(p){
+ let s=background("#10131b","#34313a");
+ s+=lights();
+ s+=rect(0,1100,1080,820,"#19251e");
+ s+=path("M0 1250 Q540 1050 1080 1250 L1080 1920 L0 1920Z","#225238");
+ s+=trophy(540,1110,2.0);
+ for(let i=0;i<7;i++){
+  s+=person(90+i*150,1590,0.85,i%2?"#fff":"#151515");
+ }
+ s+=titleBlock("1914","O PRIMEIRO GRANDE CAPÍTULO","Campeonato Paulista invicto");
+ s+=text(540,1770,"A CONQUISTA ABRE O CAMINHO",34,"#f4d67b");
+ return s;
+}
 
-    // Inicializa com a primeira cena
-    window.__seek(0);
+/* CENA 4 — ANOS DE OURO */
+function scene4(p){
+ let s=background("#100e0b","#413322");
+ s+=lights();
+ // efeito de raios
+ for(let i=0;i<12;i++){
+  const x=540+i*100-550;
+  s+=path(`M540 500 L${x} 0 L${x+75} 0Z`,"#e6bd66",'opacity=".07"');
+ }
+ s+=stadium();
+ s+=badge(540,890,1.6);
+ for(let i=0;i<9;i++){
+  s+=person(60+i*120,1550,0.9,i%2?"#fff":"#111");
+ }
+ s+=titleBlock("1920 — 1930","ANOS DE OURO","Uma identidade que se fortalece");
+ s+=text(540,1770,"TRADIÇÃO • RAÇA • HISTÓRIA",34,"#f2d18a");
+ return s;
+}
 
-    // ---------- Auto‑avanço apenas em modo interativo ----------
-    // Se não estamos em modo de captura, avança automaticamente a cada cena.
-    if (!window.__renderMode) {
-      const advanceInterval = setInterval(() => {
-        // Passa o tempo inicial da próxima cena ao __seek
-        const nextIdx = (window.__lastIdx || 0) + 1;
-        if (nextIdx >= TOTAL_SCENES) {
-          clearInterval(advanceInterval);
-          return;
-        }
-        const timeForNext = nextIdx * DURATION_PER_SCENE + 0.5; // pequeno offset
-        window.__seek(timeForNext);
-        window.__lastIdx = nextIdx;
-      }, (TOTAL_DURATION / TOTAL_SCENES) * 1000 + 100); // ms por cena + margem
-    }
-  </script>
+/* CENA 5 — HEPTA */
+function scene5(p){
+ let s=background("#080c15","#262a34");
+ s+=lights();
+ s+=stadium();
+ s+=circle(540,930,380,"url(#light)");
+ s+=trophy(540,1120,2.6);
+ s+=text(540,480,"7",220,"url(#gold)");
+ s+=text(540,610,"CAMPEONATOS BRASILEIROS",35);
+ s+=text(540,700,"1990 • 1998 • 1999 • 2005",31,"#eee");
+ s+=text(540,755,"2011 • 2015 • 2017",31,"#eee");
+ s+=titleBlock("UMA GALERIA DE CONQUISTAS","O HEPTA","Sete vezes campeão brasileiro");
+ s+=text(540,1780,"A HISTÓRIA NÃO PARA",38,"#f4d67b");
+ return s;
+}
+
+/* CENA 6 — FUTEBOL PARA TODOS */
+function scene6(p){
+ let s=background("#0b1017","#29363b");
+ s+=lights();
+ s+=stadium();
+ // três figuras em destaque
+ s+=person(270,1480,1.45,"#eee");
+ s+=person(540,1480,1.45,"#d8d8d8");
+ s+=person(810,1480,1.45,"#eee");
+ // bola e estrelas
+ s+=ball(540,1120,75);
+ for(let i=0;i<14;i++){
+  const x=100+(i*73)%880;
+  const y=700+(i*117)%260;
+  s+=circle(x,y,5+(i%4)*3,"#f4d67b");
+ }
+ s+=titleBlock("O CORINTHIANS DE HOJE","MUITO ALÉM DO CAMPO","Base • Feminino • Inclusão");
+ s+=text(540,1770,"UMA CAMISA, MUITAS HISTÓRIAS",33);
+ return s;
+}
+
+/* CENA 7 — FUTURO */
+function scene7(p){
+ let s=background("#05070d","#202a3a");
+ s+=lights();
+ s+=stadium();
+ s+=circle(540,900,420,"url(#light)");
+ s+=badge(540,1000,2.0);
+ for(let i=0;i<18;i++){
+  const x=30+i*60;
+  s+=circle(x,1250+(i%4)*40,8,"#fff",`opacity="${.3+(i%3)*.2}"`);
+ }
+ s+=titleBlock("DESDE 1910","O FUTURO É NOSSO","A história continua...");
+ s+=text(540,1690,"CORINTHIANS",86,"#fff",'letter-spacing="8"');
+ s+=text(540,1780,"VAI, CORINTHIANS!",48,"#e8c56d");
+ return s;
+}
+
+const scenes=[scene1,scene2,scene3,scene4,scene5,scene6,scene7];
+
+window.__seek=function(timeSec){
+ const t=clamp(Number(timeSec)||0,0,TOTAL);
+ const idx=Math.min(6,Math.floor(t/SCENE_TIME));
+ const p=clamp((t-idx*SCENE_TIME)/SCENE_TIME);
+ document.getElementById("viewport").innerHTML=
+ `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">
+ ${scenes[idx](p)}
+ </svg>`;
+ document.getElementById("progress").textContent=
+ `Cena ${idx+1}/7 — ${Math.round(p*100)}%`;
+ document.getElementById("progress").classList.toggle("hidden",window.__renderMode);
+};
+
+window.__renderMode=new URLSearchParams(location.search).get("render")==="1";
+
+window.__seek(0);
+
+// Prévia automática quando aberta normalmente.
+// O renderizador externo controla os quadros por __seek().
+if(!window.__renderMode){
+ const start=performance.now();
+ function preview(now){
+  const elapsed=((now-start)/1000)%TOTAL;
+  window.__seek(elapsed);
+  requestAnimationFrame(preview);
+ }
+ requestAnimationFrame(preview);
+}
+</script>
 </body>
 </html>
