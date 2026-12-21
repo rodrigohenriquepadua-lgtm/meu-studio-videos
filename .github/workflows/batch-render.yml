@@ -1,0 +1,98 @@
+name: Batch Video Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      projects:
+        description: "Comma-separated project folders inside projects/ (empty = all)"
+        required: false
+        default: ""
+      fps:
+        description: "Frames per second"
+        required: false
+        default: "30"
+      width:
+        description: "Output width in px"
+        required: false
+        default: "1080"
+      height:
+        description: "Output height in px"
+        required: false
+        default: "1920"
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          node -e '
+            const fs = require("fs");
+            const input = "${{ inputs.projects }}".trim();
+            const base = "projects";
+            let dirs = [];
+            if (fs.existsSync(base)) {
+              dirs = fs.readdirSync(base).filter(d => fs.statSync(`${base}/${d}`).isDirectory());
+            }
+            if (input) {
+              const wanted = input.split(",").map(s => s.trim()).filter(Boolean);
+              dirs = dirs.filter(d => wanted.includes(d));
+            }
+            console.log("matrix=" + JSON.stringify(dirs));
+          ' >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: discover
+    if: ${{ needs.discover.outputs.matrix != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.discover.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install system tools (FFmpeg)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json', 'package.json') }}
+
+      - name: Install Playwright & project deps
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          if [ -f "projects/${{ matrix.project }}/package.json" ]; then
+            npm --prefix "projects/${{ matrix.project }}" install --no-audit --no-fund
+          fi
+          npx playwright install chromium --with-deps
+
+      - name: Render project to MP4
+        env:
+          PROJECT_DIR: projects/${{ matrix.project }}
+          FPS: ${{ inputs.fps }}
+          WIDTH: ${{ inputs.width }}
+          HEIGHT: ${{ inputs.height }}
+          DURATION: "60"
+        run: |
+          mkdir -p "dist/${{ matrix.project }}"
+          node scripts/render-project.mjs
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.project }}
+          path: dist/${{ matrix.project }}/*.mp4
+          retention-days: 7
