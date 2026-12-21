@@ -1,0 +1,47 @@
+
+{
+  "scenes": [
+    {
+      "id": 1,
+      "startSec": 0,
+      "endSec": 8.6,
+      "text": "Setembro de 1910. O bairro do Bom Retiro, São Paulo, respira imigração e trabalho manual. Cinco operários se encontram na esquina das ruas José Paulino e Cônego Martins."
+    },
+    {
+      "id": 2,
+      "startSec": 8.6,
+      "endSec": 17.2,
+      "text": "Eles queriam um clube para todos: negros, brancos, imigrantes e trabalhadores. O primeiro clube popular do Brasil."
+    },
+    {
+      "id": 3,
+      "startSec": 17.2,
+      "endSec": 25.8,
+      "text": "Em 1914, o Corinthians conquista o Campeonato Paulista de forma invicta, lançando o clube ao estrelato."
+    },
+    {
+      "id": 4,
+      "startSec": 25.8,
+      "endSec": 34.4,
+      "text": "Nas décadas seguintes, o Corinthians acumula títulos e se consolida como potência do futebol paulista, enfrentando desafios políticos e sociais."
+    },
+    {
+      "id": 5,
+      "startSec": 34.4,
+      "endSec": 43.0,
+      "text": "Sete títulos brasileiros: mil novecentos e noventa, mil novecentos e noventa e oito, mil novecentos e noventa e nove, dois mil e cinco, dois mil e onze, dois mil e quinze e dois mil e dezessete."
+    },
+    {
+      "id": 6,
+      "startSec": 43.0,
+      "endSec": 51.6,
+      "text": "Nos últimos anos, o clube investe em projetos sociais, base feminina e novas competições, mantendo sua identidade de clube do povo."
+    },
+    {
+      "id": 7,
+      "startSec": 51.6,
+      "endSec": 60.0,
+      "text": "Do Bom Retiro ao Hepta: a história do Corinthians. Mais que um clube, uma paixão que atravessa gerações."
+    }
+  ]
+}
